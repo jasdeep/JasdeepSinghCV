@@ -1,0 +1,314 @@
+---
+name: Jasdeep
+surname: Singh
+position: "Writer | Translator | Curator | Technologist"
+profilepic: "./images/jasdeep-profile.jpeg"
+social:
+  - address: "PG5A, Sector 108, Mohali, Punjab, India - 140306"
+  - phone: "+91-9988638850"
+  - website: jasdeep-singh.com
+  - email: "jasdeepshamshersingh@gmail.com"
+  - github: jasdeep
+  - linkedin: jasdeep
+  - twitter: jasdeep
+  - orcid: 0000-0002-6899-4270
+  - googlescholar: _Uc_NZYAAAAJ
+  
+headcolor: "03045E"
+date: today
+date-format: "MMMM YYYY"
+page_total: true
+show_footer: true
+format: awesomecv-pdf
+# Publications are rendered by citeproc from publications.bib, newest first.
+csl: apa-cv.csl
+header-includes:
+  - |
+    % The extension's installed `sourcesanspro` font package now resolves to
+    % the newer `sourcesans` package (slightly taller line metrics), so the
+    % class's hardcoded -4mm pull-up before each entry's bullet list now
+    % overlaps the institution/date line above it. Loosen it here instead of
+    % patching the vendored _extensions/.../awesome-cv.cls.
+    % \href hands its link text to \hyper@linkurl{<text>}{<url>} once the URL
+    % has been read; wrapping that colours the text without touching the URL.
+    \makeatletter
+    \newcommand*{\cvcolourlinks}{%
+      \let\cv@hyperlinkurl\hyper@linkurl
+      \def\hyper@linkurl##1##2{\cv@hyperlinkurl{\color{awesome}##1}{##2}}%
+    }
+    \makeatother
+    \renewenvironment{cvitems}{%
+      \vspace{-2.0mm}
+      \begin{justify}
+      \begin{itemize}[leftmargin=2ex, nosep, noitemsep]
+        \setlength{\parskip}{0pt}
+        \renewcommand{\labelitemi}{\bullet}
+        % Links in the bullets (made clickable by linkify() in
+        % utils/cv_printing_functions.R) in the accent colour. Scoped to
+        % this environment, so the header socials stay uncoloured.
+        \cvcolourlinks
+    }{%
+      \end{itemize}
+      \end{justify}
+      \vspace{1.0mm}
+    }
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+library(dplyr)
+library(magrittr)
+library(tidyverse)
+
+source("utils/cv_printing_functions.R")
+source("utils/bib_functions.R")
+CV <- create_CV_object(
+  data_location = "https://docs.google.com/spreadsheets/d/1e8KYdJ5P_mAE9UyaOi_2U4Sj12g2ZCkguzhFKYY0L50/edit",
+  pdf_mode = TRUE
+)
+
+arts_entries_enabled <- TRUE
+tech_entries_enabled <- FALSE
+```
+
+# Summary
+
+\cvparagraph
+```{r results='asis', eval=tech_entries_enabled}
+CV %<>% print_text_block("intro")
+```
+
+```{r results='asis', eval=arts_entries_enabled}
+CV %<>% print_text_block("intro_arts")
+```
+
+
+# Interests
+
+\cvparagraph
+```{r results='asis', eval=tech_entries_enabled}
+CV %<>% print_text_block("interests_aside")
+```
+
+```{r results='asis', eval=arts_entries_enabled}
+CV %<>% print_text_block("interests_aside_arts")
+```
+
+# Experience
+```{r}
+#| eval: !expr tech_entries_enabled
+#| vitae:
+#|   style: detailed
+#|   collapse: why
+#|   fields: {what: institution, when: dates, with: title, where: loc, why: description_bullets}
+CV$entries_data %>%
+  filter(section == 'industry_positions') %>%
+  mutate(dates = glue::glue("{start} - {end}", .na = ""))
+```
+
+```{r}
+#| eval: !expr arts_entries_enabled
+#| vitae:
+#|   style: detailed
+#|   collapse: why
+#|   fields: {what: institution, when: dates, with: title, where: loc, why: description_bullets}
+CV$entries_data %>%
+  filter(section == 'arts_industry_positions') %>%
+  mutate(dates = glue::glue("{start} - {end}", .na = ""))
+```
+
+
+# Education 
+```{r}
+#| vitae:
+#|   style: brief
+#|   collapse: why
+#|   fields: {what: title, when: dates, with: institution, where: loc, why: description_bullets}
+CV$entries_data %>%
+  filter(if (arts_entries_enabled) { section == 'education' | section == 'arts_education' } else { section == 'education' }) %>%
+  mutate(dates = glue::glue("{end}", .na = ""))
+```
+
+
+# Fellowships & Residencies
+```{r}
+#| vitae:
+#|   style: brief
+#|   collapse: why
+#|   fields: {what: title, when: dates, with: institution, where: loc, why: description_bullets}
+CV$entries_data %>%
+  filter(section == 'residency' | section == 'fellowship') %>%
+  mutate(dates = glue::glue("{start}", .na = ""))
+```
+
+
+# Skills
+
+```{r}
+#| eval: !expr arts_entries_enabled
+#| vitae:
+#|   style: skills
+#|   fields: {what: group, with: skills}
+skills_table(CV)
+```
+
+
+# Software
+
+```{r}
+#| vitae:
+#|   style: brief
+#|   collapse: why
+#|   fields: {what: title, when: dates, with: institution, where: loc, why: description_bullets}
+CV$entries_data %>%
+  filter(section == 'personal_projects') %>%
+  mutate(dates = glue::glue("{start}", .na = ""))
+```
+
+\newpage
+
+# Cinema & Theater
+
+## Screenwriting & direction
+```{r}
+#| eval: !expr arts_entries_enabled
+#| vitae:
+#|   style: brief
+#|   collapse: why
+#|   fields: {what: title, when: dates, with: institution}
+CV$entries_data %>%
+  filter(section == 'films') %>%
+  mutate(dates = glue::glue("{start}", .na = ""))
+```
+
+
+## Subtitles
+```{r}
+#| vitae:
+#|   style: brief
+#|   fields: {what: title, when: dates, with: institution }
+CV$entries_data %>%
+ filter(section == 'subtitles')  %>%
+  mutate(dates = glue::glue("{start}", .na = ""))
+```
+
+## Playwriting
+
+```{r}
+#| eval: !expr arts_entries_enabled
+#| vitae:
+#|   style: brief
+#|   collapse: why
+#|   fields: {what: title, when: dates, with: institution}
+CV$entries_data %>%
+  filter(section == 'theater') %>%
+  mutate(dates = glue::glue("{start}", .na = ""))
+```
+
+# Film Curation
+```{r}
+#| eval: !expr arts_entries_enabled
+#| vitae:
+#|   style: brief
+#|   collapse: why
+#|   fields: {what: title, when: dates, with: institution, where: loc}
+CV$entries_data %>%
+  filter(section == 'events') %>%
+  mutate(dates = glue::glue("{start}", .na = ""))
+```
+
+# Independent publishing 
+## Print 
+```{r}
+#| vitae:
+#|   style: brief
+#|   collapse: why
+#|   fields: {what: title, when: dates, with: institution, where: loc}
+CV$entries_data %>%
+ filter(section == 'publisher_print')  %>%
+  mutate(dates = glue::glue("{start}", .na = ""))
+```
+
+## Web
+```{r}
+#| vitae:
+#|   style: brief
+#|   collapse: why
+#|   fields: {what: title, when: dates, with: institution}
+CV$entries_data %>%
+ filter(section == 'publisher_web')  %>%
+  mutate(dates = glue::glue("{start}", .na = ""))
+```
+
+
+
+# Appearances
+## In Academia & Art spaces
+```{r}
+#| eval: !expr arts_entries_enabled
+#| vitae:
+#|   style: brief
+#|   collapse: why
+#|   fields: {what: title, when: dates, with: institution, where: loc, why: description_bullets}
+CV$entries_data %>%
+  filter(section == 'appearances_art') %>%
+  mutate(dates = glue::glue("{start}", .na = ""))
+```
+
+## In News Media & Podcasts
+```{r}
+#| eval: !expr arts_entries_enabled
+#| vitae:
+#|   style: brief
+#|   collapse: why
+#|   fields: {what: title, when: dates, with: institution, where: loc, why: description_bullets}
+CV$entries_data %>%
+  filter(section == 'appearances_media') %>%
+  mutate(dates = glue::glue("{start}", .na = ""))
+```
+
+\newpage
+
+
+# Conference papers
+```{r}
+#| vitae: bibliography
+#| comment: ""
+print_bib_section("arts_articles_conf")
+``` 
+
+# Publications
+
+## Writings In English
+
+```{r}
+#| vitae: bibliography
+#| comment: ""
+print_bib_section("arts_articles")
+```
+
+## Writings In Punjabi
+```{r}
+#| vitae: bibliography
+#| comment: ""
+print_bib_section("arts_articles_pa")
+```
+
+## Translations In English
+```{r}
+#| vitae: bibliography
+#| comment: ""
+print_bib_section("arts_articles_translation")
+```
+
+## Translations In Punjabi
+```{r}
+#| vitae: bibliography
+#| comment: ""
+print_bib_section("arts_articles_translation_pa")
+```
+
+
+
+
+
