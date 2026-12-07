@@ -8,7 +8,7 @@ Some design elements have been taken from [`Yet Another Awesome CV`](https://git
 - `JasdeepSinghCV.qmd` — the CV (`format: awesomecv-pdf`)
 - `JasdeepSinghCL.qmd` — cover letter for job applications (`format: awesomecv-pdf+letter`)
 
-Publications are listed in `publications.bib` and rendered with citeproc. Each CV subsection picks its entries by the `keywords` field (via `utils/bib_functions.R`), formatted with `apa-cv.csl` (APA CV style, newest first, full names given-name first).
+Publications are listed in `publications.bib` and rendered with citeproc. Each CV subsection picks its entries by the `keywords` field (via `utils/bib_functions.R`), formatted with `apa-cv.csl` (APA CV style, newest first, full names given-name first) and laid out like the CV's brief entries by `entries/bibliography.tex`.
 
 Render any of them with:
 

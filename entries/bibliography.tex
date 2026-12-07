@@ -1,0 +1,19 @@
+% Publications in the style of the CV's `brief` entries (cvhonors/\cvhonor):
+% year in the date column, title in bold, the rest of the reference in grey.
+% There is no location, so the third column is dropped and the reference
+% gets the full remaining width. apa-cv.csl prints each reference as
+% "year¦title¦details"; \cvbibentry splits it on the "¦" separators.
+\def\cvbibentry#1¦#2¦#3\cvbibend{%
+  \honordatestyle{#1} & \honorpositionstyle{#2}, \honortitlestyle{#3} \\
+}
+\vspace{\acvSectionContentTopSkip}
+\vspace{-2mm}
+\begin{center}
+  \setlength\tabcolsep{0pt}
+  \setlength{\extrarowheight}{0pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} C{1.5cm} L{\textwidth - 1.5cm}}
+$for(entries)$
+    \cvbibentry $entries.entry$\cvbibend
+$endfor$
+  \end{tabular*}
+\end{center}
