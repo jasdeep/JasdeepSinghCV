@@ -1,0 +1,47 @@
+---
+name: Jasdeep
+surname: Singh
+position: "Writer | Translator | Curator | Technologist"
+social:
+  - address: "PG5A, Sector 108, Mohali, Punjab, India"
+  - phone: "+91 9988638850"
+  - website: jasdeep-singh.com
+  - email: "jasdeepshamshersingh@gmail.com"
+  - github: jasdeep
+  - linkedin: jasdeep
+headcolor: "03045E"
+date: today
+date-format: "MMMM YYYY"
+page_total: true
+show_footer: false
+format: awesomecv-pdf+letter
+output-file: "JasdeepSinghCL.pdf"
+letter-title: "Submission for Alkazi Photobook Grant 2026"
+letter-opening: "Dear Hiring Manager,"
+letter-closing: "Sincerely,"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+library(dplyr)
+library(magrittr)
+library(tidyverse)
+
+source("utils/cv_printing_functions.R")
+CV <- create_CV_object(
+  data_location = "https://docs.google.com/spreadsheets/d/1e8KYdJ5P_mAE9UyaOi_2U4Sj12g2ZCkguzhFKYY0L50/edit?usp=sharing",
+  pdf_mode = TRUE
+)
+```
+
+```{r results='asis'}
+CV %<>% print_text_block("cl_intro")
+```
+
+```{r results='asis'}
+CV %<>% print_text_block("cl_why")
+```
+
+```{r results='asis'}
+CV %<>% print_text_block("cl_why_me")
+```

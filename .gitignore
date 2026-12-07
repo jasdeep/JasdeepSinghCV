@@ -1,0 +1,15 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+.DS_Store
+.quarto/
+/*.aux
+/*.out
+/*.log
+/*.synctex.gz
+/*.synctex(busy)
+/*.bak
+# Auto-copied by the quarto-vitae/awesome-cv extension at render time
+/awesome-cv.cls
+*_files/

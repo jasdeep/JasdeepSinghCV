@@ -67,7 +67,11 @@ create_CV_object <-  function(data_location,
       lubridate::dmy()
   }
   
-  # Clean up entries dataframe to format we need it for printing
+  # Clean up entries dataframe to format we need it for printing.
+  # description_bullets is unnested to one row per bullet (keeping entries
+  # with no bullets as a single empty-string row) so quarto-vitae's
+  # `collapse: why` cell option can fold the rows back into one entry at
+  # render time -- a kable/pandoc table cannot hold a list column directly.
   cv$entries_data %<>%
     tidyr::unite(
       tidyr::starts_with('description'),
@@ -75,7 +79,9 @@ create_CV_object <-  function(data_location,
       sep = "\n- ",
       na.rm = TRUE
     ) %>%
-    dplyr::mutate(description_bullets = as.list(strsplit(description_bullets , "\n- "))) %>%
+    dplyr::mutate(description_bullets = strsplit(description_bullets, "\n- ")) %>%
+    tidyr::unnest_longer(description_bullets, keep_empty = TRUE) %>%
+    dplyr::mutate(description_bullets = tidyr::replace_na(description_bullets, "")) %>%
     dplyr::mutate(
       start = ifelse(start == "NULL", NA, start),
       end = ifelse(end == "NULL", NA, end),
@@ -92,10 +98,37 @@ create_CV_object <-  function(data_location,
         TRUE                ~ paste(end, "-", start)
       )
     ) %>%
-    dplyr::mutate_all( ~ ifelse(is.na(.), 'N/A', .))
-  
+    dplyr::mutate_all( ~ ifelse(is.na(.), 'N/A', .)) %>%
+    dplyr::mutate(description_bullets = linkify(description_bullets))
+
   cv
 }
+
+
+#' @description Make bare URLs (http://, https://, www.) and email addresses
+#' in text clickable by turning them into markdown links. Existing markdown
+#' links `[text](url)` are left as they are. Trailing punctuation such as a
+#' full stop or closing bracket is kept out of the link.
+linkify <- function(text) {
+  pattern <- paste0(
+    "\\[[^\\]]*\\]\\([^)]*\\)",                    # existing markdown link
+    "|<[^>\\s]+>",                                   # existing autolink
+    "|(?:https?://|www\\.)[^\\s<>\"]*[^\\s<>\"\\.,;:!?)\\]'’]", # URL
+    "|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}" # email
+  )
+  stringr::str_replace_all(text, pattern, function(m) {
+    purrr::map_chr(m, function(x) {
+      if (startsWith(x, "[") || startsWith(x, "<")) return(x)
+      url <- if (grepl("@", x) && !grepl("^(https?://|www\\.)", x)) {
+        paste0("mailto:", x)
+      } else if (startsWith(x, "www.")) {
+        paste0("https://", x)
+      } else x
+      sprintf("[%s](%s)", x, url)
+    })
+  })
+}
+
 
 
 # Remove links from a text block and add to internal list
@@ -140,118 +173,15 @@ print_text_block <- function(cv, label) {
   invisible(strip_res$cv)
 }
 
-#' @description Take a position data frame and the section id desired and prints the section to markdown.
-#' @param section_id ID of the entries section to be printed as encoded by the `section` column of the `entries` table
-print_section <-
-  function(cv, section_id, glue_template = "default") {
-    if (glue_template == "default") {
-      glue_template <- "
-### {title}
-
-{loc}
-
-{institution}
-
-{timeline}
-
-{description_bullets}
-\n\n\n"
-    }
-    
-    section_data <-
-      dplyr::filter(cv$entries_data, section == section_id)
-    
-    # Take entire entries data frame and removes the links in descending order
-    # so links for the same position are right next to each other in number.
-    for (i in 1:nrow(section_data)) {
-      for (col in c('title', 'description_bullets')) {
-        strip_res <- sanitize_links(cv, section_data[i, col])
-        section_data[i, col] <- strip_res$text
-        cv <- strip_res$cv
-      }
-    }
-    
-    print(glue::glue_data(section_data, glue_template))
-    
-    invisible(strip_res$cv)
-  }
-
-#' @description Construct a bar chart of skills
-#' @param out_of The relative maximum for skills. Used to set what a fully filled in skill bar is.
-print_skill_bars <-
-  function(cv,
-           out_of = 5,
-           bar_color = "#969696",
-           bar_background = "#d9d9d9",
-           glue_template = "default") {
-    if (glue_template == "default") {
-      glue_template <- "
-<div
-  class = 'skill-bar'
-  style = \"background:linear-gradient(to right,
-                                      {bar_color} {width_percent}%,
-                                      {bar_background} {width_percent}% 100%)\"
->{skill}</div>"
-    }
-    cv$skills %>%
-      dplyr::mutate(width_percent = round(100 * as.numeric(level) / out_of)) %>%
-      glue::glue_data(glue_template) %>%
-      print()
-    
-    invisible(cv)
-  }
-
-
-# Custom  -----------------------------------------------------------------
-
-
-#' @description Construct a table of skills
-print_skills <- function(cv) {
-  glue_template <- "
-\\cvskill{<<group>>}{<<skill>>}"
-  
-  skills_formatted <- cv$skills %>%
-    mutate(skill = if_else(
-      is.na(details) |
-        details == "",
+#' @description Build a group/skills tibble for the `skills` quarto-vitae
+#' entries style (`#| vitae: {style: skills, fields: {what: group, with: skills}}`).
+skills_table <- function(cv) {
+  cv$skills %>%
+    dplyr::mutate(skill = dplyr::if_else(
+      is.na(details) | details == "",
       glue::glue("{skill}"),
       glue::glue("{skill} ({details})")
     )) %>%
-    group_by(group) %>%
-    summarize(skills = glue::glue_collapse(skill, sep = ", "))
-  
-  cv_skill <- cv$skill %>%
-    glue::glue_data(glue_template, .open = "<<", .close = ">>") %>%
-    paste0(., collapse = '\n')
-  
-  cv_skill_env <-
-    paste0('\n\\begin{cvskills}\n',
-           cv_skill,
-           '\n\\end{cvskills}\n' ,
-           collapse = '\n')
-  
-  cat(cv_skill_env)
-  
-  invisible(cv)
-}
-
-#' @description Take a position data frame and the section id desired and prints the section to markdown.
-#' @param section_id ID of the entries section to be printed as encoded by the `section` column of the `entries` table
-print_post <- function(cv, section_id, glue_template = "default") {
-  if (glue_template == "default") {
-    glue_template <- "
-- [{name}]({link})
-\n"
-  }
-  
-  # cv_post<- cv$post_info %>%
-  #   glue::glue_data(glue_template)
-  
-  # Take entire entries data frame and removes the links in descending order
-  # so links for the same position are right next to each other in number.
-  
-  
-  print(glue::glue_data(cv$post_info , glue_template))
-  
-  invisible(cv)
+    dplyr::group_by(group) %>%
+    dplyr::summarize(skills = glue::glue_collapse(skill, sep = ", "))
 }
